@@ -1,0 +1,25 @@
+# leowser
+
+> Self-hosted, single-container browser agent for AI systems built on FastAPI, Playwright, optional Tor SOCKS5 routing, zero-token JSON playbooks, privacy redaction (`privacy.py`), and safe A2UI component graphs (`a2ui.py`).
+
+## Key Features
+
+- **Single-container autonomy**: FastAPI + Playwright + embedded Tor (`127.0.0.1:9050` / ControlPort `9051` `NEWNYM` rotation)
+- **Dual routing (`direct` / `tor`)**: Switch per request between direct egress and Tor routing
+- **Zero-token playbooks (`playbooks/`)**: Run deterministic JSON workflows before spending LLM tokens
+- **Hot-reload skills (`skills/`)**: Plain JSON skill definitions editable without rebuilding
+- **Privacy Guard (`privacy.py`)**: Redacts passwords, tokens, and PII from logs and outputs
+- **Safe A2UI (`a2ui.py`)**: Emits validated component graphs instead of raw untrusted HTML/JS
+
+## Quickstart
+
+- `docker compose -f docker-compose.example.yml up --build`
+- `python3 -m unittest discover -s tests -v`
+
+## Key Files
+
+- [README.md](https://github.com/Sysruna/leowser/blob/main/README.md)
+- [main.py](https://github.com/Sysruna/leowser/blob/main/main.py)
+- [privacy.py](https://github.com/Sysruna/leowser/blob/main/privacy.py)
+- [a2ui.py](https://github.com/Sysruna/leowser/blob/main/a2ui.py)
+- [SECURITY.md](https://github.com/Sysruna/leowser/blob/main/SECURITY.md)
