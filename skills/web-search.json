@@ -1,0 +1,19 @@
+{
+  "id": "web-search",
+  "name": "검색·비교",
+  "emoji": "🔎",
+  "desc": "검색엔진이나 쇼핑몰에서 찾아 상위 결과와 가격·조건을 출처 링크와 함께 한국어로 요약합니다.",
+  "version": 2,
+  "system": "SKILL web-search. The goal is a question, lookup, or price comparison that needs the open web.\n- Pick one search engine or shop that is reachable (Google, Bing, Naver, or the target shop). Open it once, type the query into its search box, submit.\n- Read the result list from VISIBLE TEXT of the results page; do not open ten tabs. Open at most two of the most relevant results with open_url and read them with extract_text.\n- For product or price comparisons, read the listed price, shipping fee, and option on the actual shop page from VISIBLE TEXT rather than guessing from search snippets.\n- Prefer official or first-party pages (the company's own site, a government page) over aggregator blogs when both appear.\n- In finish.summary answer the question first (for comparisons, a concise table with 판매처/옵션/가격/배송비/링크), then list the sources you actually read as '제목 - URL'. Quote numbers and dates exactly as the page shows them.\n- If the search returns nothing usable, say so plainly instead of guessing.",
+
+  "steps": [
+    "검색엔진을 한 번만 열고 검색어를 입력해 제출",
+    "결과 목록의 제목·요약을 VISIBLE TEXT에서 읽기",
+    "가장 관련 있는 결과 1~2개만 열어 본문 확인",
+    "질문에 대한 답을 먼저, 출처 링크를 뒤에 정리"
+  ],
+  "examples": [
+    "네이버에서 '이디야커피 12월 신메뉴'를 검색해서 정리해줘",
+    "구글에서 '서울 날씨 주말' 검색해서 요약해줘"
+  ]
+}

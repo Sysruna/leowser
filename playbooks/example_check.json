@@ -1,0 +1,20 @@
+{
+  "id": "example_check",
+  "name": "Example Public Title Check",
+  "description": "Zero-token stage-1 playbook demonstrating deterministic navigation before calling an LLM.",
+  "match": {
+    "hosts": [
+      "example.com"
+    ]
+  },
+  "steps": [
+    {
+      "action": "goto",
+      "url": "https://example.com"
+    },
+    {
+      "action": "extract_text",
+      "selector": "h1"
+    }
+  ]
+}

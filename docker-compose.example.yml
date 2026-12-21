@@ -1,0 +1,13 @@
+services:
+  leowser:
+    build: .
+    container_name: leowser
+    restart: unless-stopped
+    init: true
+    ports:
+      - "127.0.0.1:8000:8000"
+    env_file:
+      - .env
+    volumes:
+      - ./data:/data
+      - ./skills:/app/skills:ro

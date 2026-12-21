@@ -1,0 +1,5 @@
+SocksPort 127.0.0.1:9050
+ControlPort 127.0.0.1:9051
+CookieAuthentication 0
+DataDirectory /tmp/tor-data
+Log notice file /tmp/tor.log

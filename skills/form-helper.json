@@ -1,0 +1,18 @@
+{
+  "id": "form-helper",
+  "name": "입력 보조",
+  "emoji": "⌨️",
+  "desc": "신청서·문의 폼 같은 입력 화면을 목표의 값으로 채우고, 값이 맞는지 다시 읽어 확인합니다.",
+  "version": 1,
+  "system": "SKILL form-helper. The goal is to fill in a web form with the values it gives.\n- Open the form page and list the input fields from the element list before typing anything.\n- Fill one field per step with type_text by ref. Map the goal's values to the field labels exactly; if a value is missing from the goal, leave the field empty and say so at the end rather than inventing one.\n- After the fields are filled, read them back with extract_text or by scrolling to them and confirm each value in finish.summary as 필드: 값.\n- Do NOT press the submit/send/결제 button unless the goal explicitly tells you to submit. Filling the form is the deliverable; the person decides about sending it.\n- Never type a password, card number or resident number that was not given in the goal for this form.",
+  "steps": [
+    "폼 화면을 열고 입력 항목을 먼저 파악",
+    "항목마다 목표의 값을 하나씩 입력",
+    "입력값을 화면에서 다시 읽어 대조",
+    "제출은 목표가 명시했을 때만, 결과에 필드:값 정리"
+  ],
+  "examples": [
+    "이 문의 폼에 이름 정호영, 연락처 010-0000-0000, 문의 내용 '배송 일정 문의'로 채워줘",
+    "https://example.com/apply 신청서에 목표 값을 채우고 검토해줘"
+  ]
+}

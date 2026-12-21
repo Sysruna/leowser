@@ -1,0 +1,19 @@
+{
+  "id": "page-monitor",
+  "name": "페이지 확인",
+  "emoji": "📌",
+  "desc": "공지·게시판·안내 페이지를 열어 가장 최근 글과 바뀐 내용을 확인합니다. 읽기 위주로만 동작합니다.",
+  "version": 1,
+  "system": "SKILL page-monitor. The goal is to read a page as it is now and report its newest or changed content.\n- Open the address in the goal directly with open_url. Do not search for it unless the goal gives only a name.\n- A loading spinner or empty list usually means the page is still building: use wait(3) once, then read again.\n- Read the list of posts/notices with extract_text (max_chars=3000). Take the newest 5 items with their date and title exactly as written, and open an item only when the goal asks for its content.\n- Say clearly what the page shows now and when you read it. Do not claim a change unless you see both the old and the new state on screen.\n- If the page needs a login or shows an access error, report that as the result instead of looking for a workaround.",
+  "tools": ["open_url", "extract_text", "search_text", "click", "scroll", "wait", "press_key", "finish"],
+  "steps": [
+    "목표의 주소를 바로 열기",
+    "로딩이면 wait 후 다시 읽기",
+    "최신 글 5개(제목·날짜)를 그대로 인용",
+    "언제 확인한 화면인지 함께 표시"
+  ],
+  "examples": [
+    "https://www.ediya.com 공지사항 최신 글 5개 알려줘",
+    "회사 채용 페이지에 새 공고가 올라왔는지 확인해줘"
+  ]
+}
