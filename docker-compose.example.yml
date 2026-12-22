@@ -3,11 +3,10 @@ services:
     build: .
     container_name: leowser
     restart: unless-stopped
-    init: true
+    runtime: ${LEOWSER_RUNTIME:-runsc}
     ports:
       - "127.0.0.1:8000:8000"
-    env_file:
-      - .env
-    volumes:
-      - ./data:/data
-      - ./skills:/app/skills:ro
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL

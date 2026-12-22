@@ -54,3 +54,8 @@ docker compose -f docker-compose.example.yml up -d --build
 
 ## License
 [Apache-2.0](LICENSE) © 2026 Sysruna
+
+## Pluggable Browser Engine Architecture & Legal Anti-Circumvention Policy
+
+- **3-Tier Engine Compatibility**: separates deterministic zero-token playbooks (`Tier 0`), official Playwright MCP accessibility snapshots (`Tier 1`), and optional Stagehand / Browser Use / isolated Chromium visual sessions (`Tier 2`) inside a `gVisor (runsc)` container.
+- **Strict Legal Compliance (KR Information and Communications Network Act Art. 48(4))**: `leowser` ships **zero** site-specific anti-bot bypasses, CAPTCHA solvers, consumer cookie scrapers, or TLS fingerprint spoofers. Whenever a target site presents 2FA, OTP, or CAPTCHA, `leowser` halts and delegates human verification via [`Sysruna/knokup`](https://github.com/Sysruna/knokup).
