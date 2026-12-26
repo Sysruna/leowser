@@ -12,7 +12,7 @@ RUN apt-get update \
 
 RUN pip install --no-cache-dir fastapi==0.115.6 uvicorn==0.32.1 requests==2.32.3 playwright==1.49.0 cryptography==44.0.0
 
-COPY main.py privacy.py a2ui.py entrypoint.sh torrc /app/
+COPY main.py privacy.py a2ui.py vision_guard.py entrypoint.sh torrc /app/
 RUN chmod +x /app/entrypoint.sh
 # Skills are plain JSON files. This copy is only the SEED: on start the agent
 # copies any missing file into $DATA_DIR/skills, which is the writable volume
