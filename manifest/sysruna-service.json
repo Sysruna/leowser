@@ -1,0 +1,19 @@
+{
+  "name": "leowser",
+  "service_urn": "urn:x-sysruna:adapter:sysruna/leowser@0.2.2",
+  "version": "0.2.2",
+  "contracts_version": "0.2.2",
+  "status": "public",
+  "layer": "execution",
+  "repository": "https://github.com/Sysruna/leowser",
+  "homepage": "https://www.sysruna.com/oss/leowser",
+  "license": "Apache-2.0",
+  "summary": "Self-hosted privacy-first browser agent with gVisor profile, Playwright, optional Tor, zero-token playbooks, PII redaction, and safe A2UI.",
+  "interfaces": [
+    "http"
+  ],
+  "healthPath": "/health",
+  "authModes": [
+    "bearer"
+  ]
+}
