@@ -176,7 +176,7 @@ VPN_PROXY = (os.environ.get("BA_VPN_PROXY", "") or "").strip()
 MAX_BYPASS = max(0, min(int(os.environ.get("BA_MAX_BYPASS", "2") or "2"), 5))
 
 SSRF_NETS = [ipaddress.ip_network(n) for n in (
-    "127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "127.0.0.1/16",
+    "127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16",
     "169.254.0.0/16", "0.0.0.0/8", "100.64.0.0/10", "224.0.0.0/4",
     "::1/128", "fc00::/7", "fe80::/10", "ff00::/8",
 )]
@@ -513,7 +513,7 @@ LOCK = threading.Lock()
 TASKS: dict[str, dict] = {}
 QUEUE: "queue.Queue[str]" = queue.Queue()
 BUSY: dict[str, Any] = {"id": None, "session": None, "started": None}
-VERSION = "2.6.3-name-stop-words"
+VERSION = "2.6.5-content-parts"
 
 # A goal is executed from memory and stored masked.  These two dicts are the
 # only place the original text lives; they are never written to disk and are
@@ -2402,6 +2402,28 @@ def _url_base(u: str) -> str:
     return str(u or "").split("#", 1)[0].strip().rstrip("/")
 
 
+def content_text(c: Any) -> str:
+    """Plain text of a model reply's `content`, including list-of-parts payloads.
+
+    Some OpenAI-compatible upstreams return a list of content parts
+    (`[{"type": "text", "text": "..."}]`) instead of a plain string.
+    """
+    if c is None:
+        return ""
+    if isinstance(c, str):
+        return c
+    if isinstance(c, dict):
+        for k in ("text", "content", "value"):
+            v = c.get(k)
+            if isinstance(v, str):
+                return v
+        return ""
+    if isinstance(c, (list, tuple)):
+        parts = [content_text(it) for it in c]
+        return "\n".join(p for p in parts if p)
+    return str(c)
+
+
 def run_task(tid: str) -> None:
     t = TASKS[tid]
     sid = t.get("session_id", "legacy")
@@ -2543,7 +2565,13 @@ def run_task(tid: str) -> None:
         repeats = 0
         stuck: dict[str, int] = {}     # action -> times it changed nothing or failed
         dead_keys: set[tuple[str, str]] = set()  # (url_base, action key) permanently dead on that page
+        click_sigs: dict[tuple[str, str], set[str]] = {}  # (url_base, click key) -> seen screen sigs
+        same_click_id: tuple[str, str, str] | None = None
+        same_click_streak = 0
+        SAME_CLICK_LIMIT = 3
         opened_urls: dict[str, int] = {}  # normalized url -> times opened in this task
+        last_note_norm = ""
+        note_repeat_count = 0
         blocked = 0
         for step in range(1, budget + 1):
             if t.get("stop"):
@@ -2585,22 +2613,52 @@ def run_task(tid: str) -> None:
             msg = (data.get("choices") or [{}])[0].get("message") or {}
             calls = msg.get("tool_calls") or []
             if not calls:
-                say = scrub((msg.get("content") or "").strip(), secrets_used)
+                say = scrub(content_text(msg.get("content")).strip(), secrets_used)
                 entry = {"n": step, "action": "note", "detail": say[:400],
                          "url": obs.get("url", ""), "title": obs.get("title", ""),
                          "ok": True, "t": time.strftime("%H:%M:%S")}
                 t["steps"].append(entry)
+                say_norm = re.sub(r"\s+", " ", say).strip()[:160]
+                if say_norm and say_norm == last_note_norm:
+                    note_repeat_count += 1
+                else:
+                    last_note_norm = say_norm
+                    note_repeat_count = 0
                 history.append("You said (no tool): " + say[:300])
+                history.append(
+                    "WARNING: plain text without a tool call does NOT end the task. "
+                    "Call the finish(success=true, summary=...) tool now to deliver your answer, "
+                    "or call a browser tool for the next step."
+                )
+                if note_repeat_count >= 2 and len(say) >= 40:
+                    t["status"] = "done"
+                    t["result"] = say
+                    t["auto_finished"] = "repeated_no_tool"
+                    try:
+                        t["a2ui"] = a2ui_mod.scrub_tree(
+                            a2ui_mod.build(t["result"], obs.get("url", ""), obs.get("title", ""),
+                                           None, surface="task-" + tid),
+                            lambda s: scrub(s, secrets_used))
+                    except Exception:
+                        t["a2ui"] = []
+                    save(t)
+                    break
                 save(t)
                 continue
 
             call = calls[0]
             fn = (call.get("function") or {})
             name = fn.get("name") or ""
-            try:
-                args = json.loads(fn.get("arguments") or "{}")
-            except Exception:
-                args = {}
+            raw_args = fn.get("arguments")
+            if isinstance(raw_args, dict):
+                args = raw_args
+            else:
+                try:
+                    args = json.loads(raw_args or "{}")
+                    if not isinstance(args, dict):
+                        args = {}
+                except Exception:
+                    args = {}
             summary = scrub(str(args.get("summary", "")), secrets_used) if name == "finish" else ""
             entry = {"n": step, "action": name,
                      "detail": scrub(summary or json.dumps(args, ensure_ascii=False), secrets_used)[:500],
@@ -2617,7 +2675,19 @@ def run_task(tid: str) -> None:
                     str(args.get("url") or "").strip().rstrip("/")
                     if name == "open_url" else ""
                 )
-                if name == "open_url" and norm_open_url and opened_urls.get(norm_open_url, 0) >= 2:
+                cur_click_id = (cur_base, str(obs.get("title") or ""), key) if name == "click" else None
+                if name == "click" and cur_click_id == same_click_id and same_click_streak >= SAME_CLICK_LIMIT:
+                    dead_keys.add((cur_base, key))
+                    blocked += 1
+                    entry["action"] = "click (blocked)"
+                    entry["ok"] = False
+                    result = ("blocked: you clicked the exact same element %d times in a row on this page "
+                              "without moving forward. Do not repeat it: try another element, search_text, "
+                              "type_text, open the URL directly, or call finish with what you have. args=%s"
+                              % (same_click_streak, json.dumps(args, ensure_ascii=False)[:120]))
+                    entry["obs"] = result[:300]
+                    errors = 0
+                elif name == "open_url" and norm_open_url and opened_urls.get(norm_open_url, 0) >= 2:
                     blocked += 1
                     entry["action"] = "open_url (blocked)"
                     entry["ok"] = False
@@ -2701,14 +2771,33 @@ def run_task(tid: str) -> None:
                         page = newp
                     if note:
                         result = result + " · " + note
-                    changed = bool(note) or live_sig(page) != before
+                    after_sig = live_sig(page)
+                    changed = bool(note) or after_sig != before
+                    oscillated = False
+                    if name == "click" and not note and before and after_sig:
+                        seen_s = click_sigs.setdefault((cur_base, key), set())
+                        if after_sig in seen_s:
+                            changed = False
+                            oscillated = after_sig != before
+                        seen_s.add(before)
+                        seen_s.add(after_sig)
                     if not changed and name in ("click", "type_text", "press_key"):
                         stuck[key] = stuck.get(key, 0) + 1
                         if stuck[key] >= 2:
                             dead_keys.add((cur_base, key))
-                        result = result + " · no visible change on screen"
+                        result = result + (" · back to previous screen state" if oscillated
+                                           else " · no visible change on screen")
                     elif changed:
                         stuck.clear()
+                    if name == "click":
+                        if cur_click_id == same_click_id:
+                            same_click_streak += 1
+                        else:
+                            same_click_id = cur_click_id
+                            same_click_streak = 1
+                    elif name not in ("note", "wait"):
+                        same_click_id = None
+                        same_click_streak = 0
                     entry["obs"] = result[:300]
             except Exception as e:
                 errors += 1
