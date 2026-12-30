@@ -1,5 +1,7 @@
 # Security Policy — `leowser`
 
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/Sysruna/leowser/badge)](https://securityscorecards.dev/viewer/?uri=github.com/Sysruna/leowser)
+
 ## Reporting a vulnerability
 
 Open a **private security advisory** on GitHub (Security → Advisories → Report a vulnerability).
